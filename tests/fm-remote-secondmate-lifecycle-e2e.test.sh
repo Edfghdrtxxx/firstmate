@@ -1913,9 +1913,21 @@ printf 'neighbor\tidentity\t0\t0\n' > "$PARENT/state/.status-presentation-cursor
 cp "$PARENT/state/.status-presentation-cursor" "$TMP_ROOT/remote-cursor.expected"
 # shellcheck source=bin/fm-timeout-lib.sh
 . "$ROOT/bin/fm-timeout-lib.sh"
-remote_noop_rc=0
+# The absent home prints no retirement summary, so the default path keeps the
+# route for retry and only --force may finish (docs/remote-secondmates.md).
+remote_default_rc=0
 remote_env fm_run_timed 60 "$ROOT/bin/fm-teardown.sh" ios \
-  > "$TMP_ROOT/remote-noop.out" 2> "$TMP_ROOT/remote-noop.err" || remote_noop_rc=$?
+  > "$TMP_ROOT/remote-default.out" 2>&1 || remote_default_rc=$?
+[ "$remote_default_rc" -eq 1 ] || fail "default retirement without a summary did not exit 1 ($remote_default_rc): $(cat "$TMP_ROOT/remote-default.out")"
+assert_grep 'could not record a parent-visible retirement summary' "$TMP_ROOT/remote-default.out" \
+  "default retirement without a summary did not name the missing summary"
+assert_grep 'already-retired: ios' "$TMP_ROOT/remote-default.out" "default retirement did not reach the absent home"
+cmp -s "$TMP_ROOT/remote-meta.saved" "$PARENT/state/ios.meta" \
+  || fail "default retirement without a summary changed the parent metadata"
+assert_grep '- ios ' "$PARENT/data/secondmates.md" "default retirement without a summary removed the registry route"
+remote_noop_rc=0
+remote_env fm_run_timed 60 "$ROOT/bin/fm-teardown.sh" ios --force \
+  >"$TMP_ROOT/remote-noop.out" 2> "$TMP_ROOT/remote-noop.err" || remote_noop_rc=$?
 [ "$remote_noop_rc" -eq 0 ] || fail "remote missing-status retirement failed or timed out ($remote_noop_rc): $(cat "$TMP_ROOT/remote-noop.err")"
 assert_grep 'teardown ios complete (remote ' "$TMP_ROOT/remote-noop.out" "no-op did not drive remote retirement"
 cmp -s "$TMP_ROOT/remote-cursor.expected" "$PARENT/state/.status-presentation-cursor" \
