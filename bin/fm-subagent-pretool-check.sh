@@ -74,9 +74,18 @@ OBSERVE_ONLY_TOOLS='taskoutput taskstop taskget tasklist cronlist bashoutput kil
 # todo entry, so the stem match here is a false positive rather than a policy.
 # This is a separate list from OBSERVE_ONLY_TOOLS on purpose: these tools WRITE,
 # so folding them into a list documented as observe-or-stop would make that
-# contract untrue. Both lists are exact-name, never substring, so neither can
-# widen by accident.
+# contract untrue. All three exclusion lists are exact-name, never substring,
+# so none can widen by accident.
 PLAN_ONLY_TOOLS='taskcreate taskupdate'
+
+# Exact lowercase tool names of the session's own scheduling tools, which match
+# a stem above but start no work outside the session. A job they set only
+# re-prompts the session that set it, so the work is still done by the primary
+# under its own rules and every firstmate guard still applies to it. The cost:
+# such a job lives only in that session and leaves no fleet record. A
+# scheduling tool that runs anything else, such as a cloud trigger, stays
+# refused by its stem.
+SESSION_SCHEDULE_TOOLS='croncreate crondelete schedulewakeup'
 
 TOOL=""
 TOOL_SET=0
@@ -89,7 +98,8 @@ Usage: fm-subagent-pretool-check.sh [--tool <tool-name>] [--claude|--agy]
 
 With no --tool, reads a PreToolUse-style JSON payload on stdin (Claude/Codex
 tool_name, Grok toolName, or Antigravity toolCall.name).
-Denies a delegation-SHAPED tool name in a genuine primary home, except a
+Denies a delegation-SHAPED tool name in a genuine primary home, except the
+session's own scheduling tools (CronCreate, CronDelete, ScheduleWakeup) and a
 SendMessage whose recipient addresses an existing same-machine Claude
 session (a uds:<socket> address or a local_<session id> peer name).
 Claude primaries may also add an untracked per-home permissions.deny list that
@@ -160,7 +170,7 @@ case "$TOOL" in
   mcp__*) exit 0 ;;
 esac
 
-for allowed in $OBSERVE_ONLY_TOOLS $PLAN_ONLY_TOOLS; do
+for allowed in $OBSERVE_ONLY_TOOLS $PLAN_ONLY_TOOLS $SESSION_SCHEDULE_TOOLS; do
   [ "$NORMALIZED" != "$allowed" ] || exit 0
 done
 

@@ -51,6 +51,7 @@ The T3 Code backend suites carry the slowest successful Ubuntu samples from CI r
 `tests/fm-backend-t3code.test.sh` and `tests/fm-t3-mcp.test.sh` run in the portable parallel lanes, so those two values sit in `portable_parallel_weight_hints`: every case id the backend suite spawns carries a per-run suffix and its cleanup removes only the `/tmp/fm-<id>` directories that run created, and both suites passed running concurrently with each other and beside another parallel suite (see [`fm-test-isolation-proof.md`](fm-test-isolation-proof.md)).
 
 The new `tests/fm-remote-herdr-identity.test.sh` serial hint is provisionally 6158 ms, from a successful local macOS arm64 `bin/fm-test-run.sh` sample on 2026-11-08. Replace it with an Ubuntu timing-artifact maximum at the next CI refresh; this is not whole-shard CI timing evidence.
+The 2026-11-30 serial hints for `tests/fm-project-mode.test.sh` (928 ms), `tests/fm-assertions.test.sh` (193 ms), and `tests/fm-review-check.test.sh` (3015 ms) are provisional local measurements, each the slowest of three `bin/fm-test-run.sh` samples (738-928 ms, 183-193 ms, and 2862-3015 ms) on a macOS arm64 host, until the next CI refresh replaces them with Ubuntu timing-artifact maxima.
 
 ## Parallel lanes
 
