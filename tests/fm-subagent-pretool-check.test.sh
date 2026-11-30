@@ -41,6 +41,17 @@ PLAN_ONLY_TOOLS='TaskCreate TaskUpdate'
 # assumed.
 PLAN_ONLY_NEAR_MISSES='TaskCreateAgent TaskCreateWorktree TaskUpdateAgent RemoteTaskCreate Task TaskCreator'
 
+# The session's own scheduling tools. They match a delegation stem, but a job
+# they set only re-prompts the session that set it, so the guard's
+# session-scheduling exclusion must allow them.
+SESSION_SCHEDULE_TOOLS='CronCreate CronDelete ScheduleWakeup'
+
+# Scheduling-shaped names the session-scheduling exclusion must NOT release:
+# names that contain an allowed name, or that would be released by a shorter
+# stem such as "cron" or "schedule". RemoteTrigger schedules a cloud agent
+# outside the session, so it stays refused too.
+SESSION_SCHEDULE_NEAR_MISSES='CronSchedule ScheduleJob CronCreateAgent RemoteCronCreate CronCreator ScheduleWakeupAgent Schedule Cron RemoteTrigger'
+
 run_tool() {
   local tool=$1 rc=0
   shift
@@ -161,6 +172,7 @@ test_guard_denies_every_currently_known_delegation_tool() {
     case "$tool" in
       TaskOutput|TaskStop|TaskGet|TaskList|CronList) continue ;;
       TaskCreate|TaskUpdate) continue ;;
+      CronCreate|CronDelete|ScheduleWakeup) continue ;;
     esac
     expect_deny "known delegation tool" "$tool"
   done
@@ -212,6 +224,29 @@ test_plan_only_exclusion_is_exact_name() {
     expect_deny "plan-only near miss" "$tool"
   done
   pass "the plan-only exclusion releases exactly two names and nothing that merely contains them"
+}
+
+test_guard_allows_session_scheduling_tools() {
+  # A job these tools set only re-prompts the session that set it, so the work
+  # it triggers is still done by the primary under its own rules. Check both
+  # the CLI form and the stdin payload the tracked Claude hook delivers.
+  local tool
+  for tool in $SESSION_SCHEDULE_TOOLS; do
+    expect_allow "session scheduling tool" "$tool"
+    expect_payload_allow "session scheduling tool $tool through stdin" \
+      "{\"tool_name\":\"$tool\",\"tool_input\":{}}"
+  done
+  pass "the guard leaves the session's own scheduling tools alone"
+}
+
+test_session_schedule_exclusion_is_exact_name() {
+  # The session-scheduling exclusion must never widen by substring or by a
+  # shorter stem. Every name here must stay denied.
+  local tool
+  for tool in $SESSION_SCHEDULE_NEAR_MISSES; do
+    expect_deny "session-scheduling near miss" "$tool"
+  done
+  pass "the session-scheduling exclusion releases exactly three names and nothing that merely contains them"
 }
 
 test_guard_never_classifies_mcp_tools() {
@@ -361,6 +396,8 @@ test_guard_denies_hypothetical_future_tools
 test_guard_allows_ordinary_and_observe_only_tools
 test_guard_allows_session_local_todo_tools
 test_plan_only_exclusion_is_exact_name
+test_guard_allows_session_scheduling_tools
+test_session_schedule_exclusion_is_exact_name
 test_guard_never_classifies_mcp_tools
 test_deny_message_defers_to_intake_classification
 test_escape_hatch_allows_deliberate_use
