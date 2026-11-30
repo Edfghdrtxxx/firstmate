@@ -682,6 +682,14 @@
       "audience": "maintainer-verification"
     },
     {
+      "path": "tests/fixtures/omp-18.22-status-furniture/recap-typed.txt",
+      "audience": "maintainer-verification"
+    },
+    {
+      "path": "tests/fixtures/omp-18.22-status-furniture/recap.txt",
+      "audience": "maintainer-verification"
+    },
+    {
       "path": ".agents/skills/agent-skill-trigger-index/SKILL.md",
       "audience": "agent-runtime"
     },
