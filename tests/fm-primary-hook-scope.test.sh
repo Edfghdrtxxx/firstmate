@@ -214,6 +214,7 @@ class Component {
   render() { return []; }
   setBgFn() {}
 }
+export class AgentSession { async exportToHtml(outputPath) { return outputPath; } }
 export class AssistantMessageComponent { updateContent() {} }
 export class UserMessageComponent { render() { return []; } }
 export class InteractiveMode {
